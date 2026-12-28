@@ -3,13 +3,13 @@ from core.common import dev, type_max_value, type_min_value
 
 
 def int_value_validation(sender, app_data, user_data):
-    type = user_data[0]
+    value_type = user_data[0]
     last_value = user_data[1]
     
     try:
         value = int(app_data)
-        if type_min_value[type] <= value <= type_max_value[type]:
-            last_value = value
+        if type_min_value[value_type] <= value <= type_max_value[value_type]:
+            user_data[1] = value
         else:
             dpg.set_value(sender, str(last_value))
 
@@ -27,9 +27,6 @@ def init(open_function, save_function):
     dpg.set_viewport_width(570)
     if debug == True:
         dpg.set_viewport_width(800)
-    dpg.set_viewport_large_icon("gui/icon.ico")
-    dpg.set_viewport_small_icon("gui/icon.ico")
-
 
     with dpg.window(label=title, tag='editor', no_scrollbar=True, no_scroll_with_mouse=True):
         with dpg.menu_bar():
@@ -46,8 +43,7 @@ def init(open_function, save_function):
     dpg.show_viewport()
     dpg.start_dearpygui()
 
-def create_table(parent: str, name: str):
-    debug = True
+def create_table(parent: str, name: str, debug: bool = True):
     #Creates a table to contain all the data
     with dpg.table(header_row=False, 
                     borders_innerH=True, 
@@ -62,17 +58,13 @@ def create_table(parent: str, name: str):
             dpg.add_table_column(width_fixed=True, init_width_or_weight=230)
         dpg.add_table_column(width_fixed=True, init_width_or_weight=150)
 
-def load_file_to_ui(file, hidehidden: bool = False, debug: bool = False):
-
-    debug = True
-    hidehidden = True
-
+def load_file_to_ui(file, hidehidden: bool = True, debug: bool = True):
     print(f'MainUI: Opening file')
     with dpg.group(parent='editor',
                    tag='main'):
         pass        
 
-    create_table(parent='main', name='default')
+    create_table(parent='main', name='default', debug=debug)
 
     for id in file.stat:
 

@@ -1,7 +1,5 @@
 import os
 from core.common import debug, dev, validtypes, typelengths
-import dearpygui.dearpygui as dpg
-import gui.mainwindow as mw
 
 def cleanline(line: str) -> str:
     if '#' in line:

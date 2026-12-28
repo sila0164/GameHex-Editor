@@ -1,6 +1,6 @@
 import gui.mainwindow as mw
 from tkinter import filedialog
-from core.common import debug, dev, support_check
+from core.common import dev, support_check
 import core.ghex as ghex
 import sys, os
 from core.file import File
@@ -48,10 +48,14 @@ def open_button():
         print(f'File {tempfile} is not supported')
         return
     script = ghex.Script(tempfile, suites)
+    success, loaded_file = script.run() # Runs the script defined for the file
+    if not success:
+        print(f'Could not load {tempfile.fullname}: {loaded_file}')
+        return
     global file
     if file != None:
         mw.reset_editor() # Removes the data from a loaded file, if any
-    success, file = script.run() # Runs the script defined for the file
+    file = loaded_file
     mw.load_file_to_ui(file) # Loads the read data from the file to the ui
 
 

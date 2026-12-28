@@ -17,6 +17,10 @@ The program is alpha, not very feature-rich, and it is my first "proper" program
 
 ---
 
+## Running from source
+
+Install the GUI dependency with `python -m pip install -r requirements.txt`, then run `python GameHex.py`.
+
 <img width="1693" height="168" alt="Ghex features banner" src="https://github.com/user-attachments/assets/1c2facc9-e0a1-45ab-9fbc-0a9ae27c310b" />
 
 
