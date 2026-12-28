@@ -1,5 +1,5 @@
 import gui.mainwindow as mw
-from tkinter import filedialog
+from tkinter import filedialog, messagebox
 from core.common import dev, support_check
 import core.ghex as ghex
 import sys, os
@@ -52,6 +52,8 @@ def open_button():
     if not success:
         print(f'Could not load {tempfile.fullname}: {loaded_file}')
         return
+    if not isinstance(loaded_file, File):
+        raise TypeError('Script reported success without returning a File')
     global file
     if file != None:
         mw.reset_editor() # Removes the data from a loaded file, if any
@@ -60,11 +62,37 @@ def open_button():
 
 
 def save_button():
-    mw.write_file_from_ui(file)
+    if file is None:
+        return
+    try:
+        mw.write_file_from_ui(file)
+    except (KeyError, OSError, OverflowError, ValueError) as error:
+        messagebox.showerror("Save failed", str(error))
+
+
+def save_as_button():
+    if file is None:
+        return
+    filepath = filedialog.asksaveasfilename(
+        title="Save As",
+        initialdir=os.path.dirname(file.path),
+        initialfile=file.fullname,
+    )
+    if filepath == '':
+        return
+    try:
+        mw.write_file_from_ui(file, path=filepath)
+    except (KeyError, OSError, OverflowError, ValueError) as error:
+        messagebox.showerror("Save As failed", str(error))
+
+
+def undo_button():
+    if file is not None:
+        mw.undo(file)
 
 if __name__ == '__main__': 
     #global is_exe, root, suites_folder, log, suites
     is_exe, root, suites_folder, log = get_dir()
     suites = ghex.Suites(suites_folder)
-    mw.init(open_button, save_button)
+    mw.init(open_button, save_button, save_as_button, undo_button)
 

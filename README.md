@@ -21,6 +21,8 @@ The program is alpha, not very feature-rich, and it is my first "proper" program
 
 Install the GUI dependency with `python -m pip install -r requirements.txt`, then run `python GameHex.py`.
 
+Loaded values can be saved over the current file or saved to a new path with **Save As**. **Undo** steps back through unsaved field edits and array operations, one action per press; saving clears its history. Array rows marked `removable` can be removed and restored; rows marked `addable` can insert another copy after that row. Update any separate array-count field manually.
+
 <img width="1693" height="168" alt="Ghex features banner" src="https://github.com/user-attachments/assets/1c2facc9-e0a1-45ab-9fbc-0a9ae27c310b" />
 
 

@@ -1,5 +1,12 @@
+from __future__ import annotations
+
 import os
+from typing import TYPE_CHECKING, Literal, overload
 from core.common import debug, dev, validtypes, typelengths
+
+if TYPE_CHECKING:
+    from core.file import File
+
 
 def cleanline(line: str) -> str:
     if '#' in line:
@@ -289,8 +296,15 @@ class Script: # Unfinished (WIP)
         self.repeat_active = False # Used to stop reopeats when 0 is reached.
         self.nested_function_buffer = {} # If a function is run within a function, this will save the state of the current function.
         self.nested_function_counter = 0
+        self.active_array_metadata = None
 
-    def run(self) -> tuple[bool, str]:
+    @overload
+    def run(self) -> tuple[Literal[False], str]: ...
+
+    @overload
+    def run(self) -> tuple[Literal[True], File]: ...
+
+    def run(self) -> tuple[bool, File | str]:
         if self.file.fullname in self.suites:
             script_path = self.suites[self.file.fullname]
             debug(f'Script: Running script for filename "{self.file.fullname}":')
@@ -384,6 +398,14 @@ class Script: # Unfinished (WIP)
                             return False, message
                         debug(f'{message}')
                         offset = self.current_offset
+                        if self.search_reached_end_of_file:
+                            self.search_reached_end_of_file = False
+                            self.repeat_active = False
+                            self.current_repeat = 0
+                            self.active_array_metadata = None
+                            line_number += 1
+                            line = f.readline()
+                            continue
 
                     if 'read' in line_as_list_lower: # Runs the read function, that reads and sets the value for the ui to use later.
                         succes1, endian = self.setendian(line_as_list_lower)
@@ -461,7 +483,49 @@ class Script: # Unfinished (WIP)
                     continue
                 
                 #This is the default behaviour. If an array is active it reads from the array dictionary, not the file.
-                if self.function_active == True and self.function_line not in self.function:
+                if self.array_active == True and self.array_line not in self.array:
+                    dev('script.run: Setting self.array_active to False')
+                    if self.active_array_metadata is not None:
+                        array_data = self.active_array_metadata
+                        stat_ids = [
+                            str(stat_id)
+                            for stat_id in range(array_data['first_stat_id'], self.file.stat_id)
+                        ]
+                        self.file.register_array(
+                            array_data['title'],
+                            array_data['offset'],
+                            self.current_offset,
+                            stat_ids,
+                            array_data['removable'],
+                            array_data['addable'],
+                        )
+                        self.active_array_metadata = None
+                    self.array_active = False
+                    if self.current_repeat > 0:
+                        self.current_repeat -= 1
+                    if self.current_repeat != 0:
+                        line = self.array_buffered_line
+                    else:
+                        if self.repeat_active:
+                            self.repeat_active = False
+                            self.first_repeat = True
+                        if self.function_active:
+                            if self.function_line not in self.function:
+                                self.function_active = False
+                                if self.nested_function_buffer != {}:
+                                    self.recallfunction()
+                                line = self.function_buffered_line
+                            else:
+                                line = self.function[self.function_line]
+                                self.function_line += 1
+                        else:
+                            line_number += 1
+                            line = f.readline()
+                elif self.array_active == True:
+                    line = self.array[self.array_line]
+                    debug(f'Script: Array Active: Line {self.array_line}: {line}')
+                    self.array_line += 1
+                elif self.function_active == True and self.function_line not in self.function:
                     dev('script.run: Setting self.function_active to False')
                     self.function_active = False
                     if self.nested_function_buffer != {}:
@@ -472,15 +536,6 @@ class Script: # Unfinished (WIP)
                 elif self.function_active == True:
                     line = self.function[self.function_line]
                     self.function_line += 1
-                elif self.array_active == True and self.array_line not in self.array:
-                    dev('script.run: Setting self.array_active to False')
-                    self.array_active = False
-                    line = self.array_buffered_line
-                    dev(line)
-                elif self.array_active == True:
-                    line = self.array[self.array_line]
-                    debug(f'Script: Array Active: Line {self.array_line}: {line}')
-                    self.array_line += 1
                 else:
                     line_number += 1
                     self.repeat_active = False
@@ -720,6 +775,7 @@ class Script: # Unfinished (WIP)
         removable = False
         if 'removable' in line_as_list_lower:
             removable = True
+        addable = 'addable' in line_as_list_lower
         
         if ui_name == '':
             if 'Array' not in self.count_unnamed:
@@ -740,6 +796,13 @@ class Script: # Unfinished (WIP)
             self.array_name = ui_name
             self.array_active = True
             self.array_line = 1
+            self.active_array_metadata = {
+                'title': ui_name,
+                'offset': self.current_offset,
+                'first_stat_id': self.file.stat_id,
+                'removable': removable,
+                'addable': addable,
+            }
             dev(f'Script.runarray: {array_name} found in loaded arrays')
         else:
             return False, f'Array {array_name} not found'

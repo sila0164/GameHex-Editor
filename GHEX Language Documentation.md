@@ -336,14 +336,13 @@ It currently supports these file structures:
     - ## removable
 
       `removable`  
-      Adding removable to a array, makes the entire array removable from a button in the ui.  
-      This will delete the bytes in the file. When removed, it can be added back in again with a button.  
+      Adds a Remove button for this array instance. Removing it deletes its bytes from the saved file; an Add back button restores that same block at its original position.
 
     - ## addable
 
       `addable`  
-      Adding addable to a array, makes the entire array addable from a button in the ui.  
-      This will add the bytes to the file. When added, it can be removed again with a button.  
+      Adds an Add copy button that inserts another copy of this array immediately after the selected instance. The copy has its own editable fields. If the array is also `removable`, each copy can be removed and restored independently.
+      If the file format stores an array count separately, update that count field manually.
 
     - ## node
 
@@ -375,7 +374,7 @@ It currently supports these file structures:
 
 # Arrays:
 
-  Arrays are a way to predetermine a bunch of values. Arrays are similar to functions, but can only contain `@ read` commands. Arrays can be removed/added dynamically by using the `removable command`, and will create a node automatically containing all the values of the array.  
+  Arrays are a way to predetermine a bunch of values. Arrays are similar to functions, but can only contain `@ read` commands. Arrays can be removed, restored, and copied dynamically with the `removable` and `addable` commands.
   Arrays can be created in seperate files or in scripts.  
   If written in a script use `end`, on a seperate line, to mark the end of the array.   
 
